@@ -1,41 +1,32 @@
 WiFi Drop
 
-Send files between your phone and PC over WiFi. Files go straight from one device to the other on your home network.
+Send files between your phone and PC over WiFi. 
+# WiFi Drop
 
-Files
-server.py: runs on your PC and receives files. Needs Python 3.
-index.html: the page you open in the browser.
-web/: an online version for Vercel (optional).
-Start it on your PC
-Put server.py and index.html in the same folder.
-Open the folder, click the address bar, type cmd, and press Enter.
-Run python server.py.
-Note the address on the "On phones/others" line, for example http://192.168.1.6:8000.
+Send files between a phone and PC over WiFi.
 
-Keep that window open while you use it.
+## Requirements
 
-Use it from your phone
-Connect the phone to the same WiFi as the PC, and turn off mobile data.
-Open the address in your browser.
-Tap Choose files, pick what to send, and wait for Saved.
-Keep the screen on until the upload finishes.
-Use it from your PC
+- Windows PC with Python 3 installed. Download it from python.org.
+- Phone on the same WiFi as the PC, with mobile data turned off.
+- Two files: `server.py` and `index.html`. Download them from this repo and save them in the same folder, such as `Desktop\wifi-drop`.
 
-Open http://localhost:8000 and drag files onto the page.
+## Start the server
 
-Getting files
+1. Open the folder with the two files.
+2. Click the address bar, type `cmd`, and press Enter.
+3. Type `python server.py` and press Enter.
+4. The window shows two addresses. Use the one labelled "On phones/others", for example `http://192.168.1.6:8000`.
 
-Received files show in the list on the page. Tap Download to save one. They're also saved in the received folder next to server.py.
+Keep this window open while you use the app.
 
-Speed
+## Speed
 
-Speed depends on your WiFi:
+The app is limited by your WiFi speed, not by the app itself.
 
-Weak or 2.4 GHz WiFi: about 3 to 4 MB/s. A 5 GB file takes about 20 to 25 minutes.
-Good 5 GHz WiFi near the router: about 15 to 30 MB/s. A 5 GB file takes about 3 to 6 minutes.
-Limits
-Up to 5 GB per file.
-No password, so only use it on a network you trust.
-If something goes wrong
-Phone can't open the address: Check both devices are on the same WiFi. Allow Python through Windows Firewall.
-"Connection lost": Keep the phone screen on, turn off battery saver, and stay near the router.
+| WiFi | Speed | 5 GB takes |
+|---|---|---|
+| 2.4 GHz or weak signal | about 3 to 4 MB/s | 20 to 25 minutes |
+| 5 GHz, close to the router | about 15 to 30 MB/s | 3 to 6 minutes |
+
+To get the fastest speed, use 5 GHz WiFi and keep the phone near the router.
