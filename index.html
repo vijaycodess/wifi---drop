@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WiFi Drop</title>
+<style>
+  :root {
+    --bg: #0b0d12; --card: #151922; --card2: #1b2130; --line: #262d3b;
+    --text: #e9ecf3; --muted: #8b93a7; --accent: #5b8cff; --accent2: #7c5cff;
+    --ok: #3ddc97; --bad: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(1200px 600px at 10% -10%, #1d2446 0%, transparent 60%),
+                radial-gradient(900px 500px at 110% 0%, #2a1c4a 0%, transparent 55%), var(--bg);
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 24px 16px 40px; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .logo {
+    width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--accent), var(--accent2)); font-size: 20px;
+  }
+  h1 { font-size: 20px; margin: 0; font-weight: 650; }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+  #drop {
+    position: relative; padding: 44px 20px; border-radius: 18px; text-align: center; cursor: pointer;
+    background: var(--card); border: 1.5px dashed #323b50; transition: all .18s ease;
+  }
+  #drop:hover { border-color: #4a5a80; }
+  #drop.over {
+    border-color: var(--accent); background: var(--card2);
+    box-shadow: 0 0 0 6px rgba(91,140,255,.12); transform: scale(1.01);
+  }
+  .big { font-size: 34px; margin-bottom: 8px; }
+  #drop b { font-size: 17px; display: block; margin-bottom: 4px; }
+  #drop small { color: var(--muted); }
+  .btn {
+    display: inline-block; margin-top: 14px; padding: 9px 16px; border-radius: 10px; border: 0;
+    background: var(--accent); color: #fff; font-weight: 600; font-size: 14px; cursor: pointer;
+  }
+  #picker { display: none; }
+
+  .section { margin-top: 22px; }
+  .section h2 {
+    font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+    margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .stats { display: flex; gap: 8px; margin-bottom: 14px; }
+  .stat {
+    flex: 1; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
+  }
+  .stat b { display: block; font-size: 18px; }
+  .stat span { color: var(--muted); font-size: 12px; }
+
+  .item {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 12px 14px; margin-bottom: 10px; display: flex; gap: 12px; align-items: center;
+  }
+  .ico {
+    width: 38px; height: 38px; border-radius: 10px; background: var(--card2);
+    display: grid; place-items: center; flex: none; font-size: 18px;
+  }
+  .meta { flex: 1; min-width: 0; }
+  .name { font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .info { color: var(--muted); font-size: 12px; margin-top: 3px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .bar { height: 6px; background: var(--card2); border-radius: 6px; margin-top: 8px; overflow: hidden; }
+  .bar i {
+    display: block; height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .15s linear;
+  }
+  .item.done .bar i { background: var(--ok); }
+  .item.fail .bar i { background: var(--bad); }
+  .item.done .info b { color: var(--ok); }
+  .item.fail .info b { color: var(--bad); }
+  .dl {
+    color: var(--text); text-decoration: none; font-size: 13px; font-weight: 600;
+    padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card2);
+    white-space: nowrap;
+  }
+  .dl:hover { border-color: var(--accent); }
+  .empty { color: var(--muted); text-align: center; padding: 26px; font-size: 14px;
+           border: 1px dashed var(--line); border-radius: 14px; }
+  .toast {
+    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(20px);
+    background: var(--card2); border: 1px solid var(--line); padding: 10px 16px; border-radius: 12px;
+    font-size: 14px; opacity: 0; transition: all .25s ease; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">⇅</div>
+    <div>
+      <h1>WiFi Drop</h1>
+      <div class="sub">Send files to this PC over WiFi</div>
+    </div>
+  </header>
+
+  <div id="drop">
+    <div class="big">☁️</div>
+    <b>Drop files here</b>
+    <small>or tap to choose from your device</small><br>
+    <button class="btn" type="button">Choose files</button>
+  </div>
+  <input id="picker" type="file" multiple>
+
+  <div class="section" id="transfers-section" style="display:none">
+    <h2>Transfers <span id="active-count"></span></h2>
+    <div class="stats">
+      <div class="stat"><b id="s-speed">0 MB/s</b><span>speed</span></div>
+      <div class="stat"><b id="s-eta">—</b><span>time left</span></div>
+      <div class="stat"><b id="s-done">0</b><span>finished</span></div>
+    </div>
+    <div id="transfers"></div>
+  </div>
+
+  <div class="section">
+    <h2>Received files <span id="count"></span></h2>
+    <div id="files"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const MAX_PARALLEL = 3;          // files uploading at the same time
+const drop = document.getElementById('drop');
+const picker = document.getElementById('picker');
+const transfersEl = document.getElementById('transfers');
+const transfersSection = document.getElementById('transfers-section');
+const filesEl = document.getElementById('files');
+const toastEl = document.getElementById('toast');
+
+let queue = [];
+let running = 0;
+let doneCount = 0;
+let totalBytes = 0, sentBytes = 0;
+let startTime = 0;
+let speedSamples = [];         // recent speed readings for smooth ETA
+
+function fmtSize(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+  if (b < 1073741824) return (b / 1048576).toFixed(1) + ' MB';
+  return (b / 1073741824).toFixed(2) + ' GB';
+}
+function fmtTime(s) {
+  if (!isFinite(s) || s < 0) return '—';
+  if (s < 60) return Math.ceil(s) + ' s';
+  if (s < 3600) return Math.floor(s / 60) + ' m ' + Math.ceil(s % 60) + ' s';
+  return Math.floor(s / 3600) + ' h ' + Math.floor((s % 3600) / 60) + ' m';
+}
+function iconFor(name) {
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  if (['jpg','jpeg','png','gif','webp','heic','bmp','svg'].includes(ext)) return '🖼️';
+  if (['mp4','mov','mkv','avi','webm'].includes(ext)) return '🎬';
+  if (['mp3','wav','flac','m4a','aac','ogg'].includes(ext)) return '🎵';
+  if (['zip','rar','7z','tar','gz'].includes(ext)) return '🗜️';
+  if (['pdf'].includes(ext)) return '📕';
+  if (['doc','docx','txt','md','rtf'].includes(ext)) return '📄';
+  if (['xls','xlsx','csv'].includes(ext)) return '📊';
+  return '📦';
+}
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+}
+
+// ---------- drag and drop (stop the browser opening files) ----------
+let dragDepth = 0;
+window.addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; drop.classList.add('over'); });
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('dragleave', e => {
+  e.preventDefault();
+  if (--dragDepth <= 0) { dragDepth = 0; drop.classList.remove('over'); }
+});
+window.addEventListener('drop', e => {
+  e.preventDefault();
+  dragDepth = 0;
+  drop.classList.remove('over');
+  if (e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+});
+drop.addEventListener('click', () => picker.click());
+picker.addEventListener('change', () => { addFiles(picker.files); picker.value = ''; });
+
+// ---------- queue & parallel uploads ----------
+function addFiles(files) {
+  const list = [...files];
+  if (!list.length) return;
+  transfersSection.style.display = '';
+  if (!running && !queue.length) {
+    // fresh batch: reset stats
+    totalBytes = 0; sentBytes = 0; doneCount = 0; startTime = Date.now(); speedSamples = [];
+  }
+  list.forEach(f => {
+    totalBytes += f.size;
+    const row = makeRow(f);
+    queue.push({ file: f, row });
+  });
+  updateStats();
+  pump();
+}
+
+function makeRow(file) {
+  const el = document.createElement('div');
+  el.className = 'item';
+  el.innerHTML = `
+    <div class="ico">${iconFor(file.name)}</div>
+    <div class="meta">
+      <div class="name"></div>
+      <div class="info"><span class="pct">Waiting…</span><span>·</span><span class="sz"></span></div>
+      <div class="bar"><i></i></div>
+    </div>`;
+  el.querySelector('.name').textContent = file.name;
+  el.querySelector('.sz').textContent = fmtSize(file.size);
+  transfersEl.prepend(el);
+  return el;
+}
+
+function pump() {
+  while (running < MAX_PARALLEL && queue.length) {
+    const job = queue.shift();
+    running++;
+    upload(job).finally(() => { running--; pump(); updateStats(); });
+  }
+}
+
+function upload({ file, row }) {
+  return new Promise(resolve => {
+    const bar = row.querySelector('.bar i');
+    const pct = row.querySelector('.pct');
+    let lastLoaded = 0, lastT = Date.now();
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/upload');
+    xhr.setRequestHeader('X-Filename', encodeURIComponent(file.name));
+    xhr.upload.onprogress = e => {
+      if (!e.lengthComputable) return;
+      const delta = e.loaded - lastLoaded;
+      lastLoaded = e.loaded;
+      sentBytes += delta;
+      const p = Math.round(e.loaded / e.total * 100);
+      bar.style.width = p + '%';
+      const now = Date.now();
+      const dt = (now - lastT) / 1000;
+      if (dt > 0.2) {
+        speedSamples.push({ bytes: delta, t: dt });
+        if (speedSamples.length > 20) speedSamples.shift();
+        lastT = now;
+      }
+      pct.textContent = p + '% · ' + fmtSize(e.loaded) + ' of ' + fmtSize(e.total);
+      updateStats();
+    };
+    const finish = (ok, msg) => {
+      // make sure the byte count is fully accounted for
+      if (ok) {
+        row.classList.add('done');
+        pct.innerHTML = '<b>Saved</b>';
+        bar.style.width = '100%';
+        doneCount++;
+        loadFiles();
+        toast('Received ' + file.name);
+      } else {
+        row.classList.add('fail');
+        pct.innerHTML = '<b>' + msg + '</b>';
+      }
+      resolve();
+    };
+    xhr.onload = () => xhr.status === 200
+      ? finish(true)
+      : finish(false, 'Failed (' + xhr.status + ')');
+    xhr.onerror = () => finish(false, 'Connection lost');
+    xhr.onabort = () => finish(false, 'Cancelled');
+    xhr.send(file);
+  });
+}
+
+function updateStats() {
+  const elapsed = (Date.now() - startTime) / 1000;
+  const recent = speedSamples.reduce((a, s) => ({ b: a.b + s.bytes, t: a.t + s.t }), { b: 0, t: 0 });
+  const speed = recent.t > 0 ? recent.b / recent.t : (elapsed > 0 ? sentBytes / elapsed : 0);
+  const remaining = Math.max(0, totalBytes - sentBytes);
+  document.getElementById('s-speed').textContent = fmtSize(speed) + '/s';
+  document.getElementById('s-eta').textContent = speed > 0 && remaining > 0 ? fmtTime(remaining / speed) : (remaining === 0 && totalBytes ? 'Done' : '—');
+  document.getElementById('s-done').textContent = doneCount;
+  const active = running + queue.length;
+  document.getElementById('active-count').textContent = active ? active + ' active' : '';
+}
+
+// ---------- received files list ----------
+async function loadFiles() {
+  try {
+    const res = await fetch('/files');
+    const items = await res.json();
+    document.getElementById('count').textContent = items.length ? items.length : '';
+    if (!items.length) {
+      filesEl.innerHTML = '<div class="empty">Nothing received yet. Drop a file above to start.</div>';
+      return;
+    }
+    filesEl.innerHTML = '';
+    items.forEach(f => {
+      const row = document.createElement('div');
+      row.className = 'item';
+      row.innerHTML = `
+        <div class="ico">${iconFor(f.name)}</div>
+        <div class="meta">
+          <div class="name"></div>
+          <div class="info"><span></span></div>
+        </div>
+        <a class="dl" href="/download/${encodeURIComponent(f.name)}" download>Download</a>`;
+      row.querySelector('.name').textContent = f.name;
+      row.querySelector('.info span').textContent = fmtSize(f.size);
+      filesEl.appendChild(row);
+    });
+  } catch (e) {
+    filesEl.innerHTML = '<div class="empty">Can\'t reach the PC. Is server.py still running?</div>';
+  }
+}
+loadFiles();
+</script>
+</body>
+</html>
